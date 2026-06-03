@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>عجلة حظ - SKAIO LOUNGE</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap');
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: radial-gradient(circle at center, #1a0033, #0a001a);
+      color: white;
+      text-align: center;
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .logo { max-width: 320px; margin: 20px auto; filter: drop-shadow(0 0 25px #ff00ff); }
+
+    h1 {
+      font-size: 2.8rem;
+      background: linear-gradient(90deg, #ff00ff, #00ffff, #ffff00);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 30px rgba(255,0,255,0.8);
+    }
+
+    .wheel-container {
+      position: relative;
+      width: 360px;
+      height: 360px;
+      margin: 40px auto;
+    }
+
+    #wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 18px solid #ffd700;
+      box-shadow: 0 0 60px #ffd700, 0 0 100px #ff00ff, inset 0 0 40px rgba(255,255,255,0.3);
+      transition: transform 5.4s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .arrow {
+      position: absolute;
+      top: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 75px;
+      z-index: 20;
+      text-shadow: 0 0 20px #ffff00;
+    }
+
+    button {
+      margin-top: 30px;
+      padding: 18px 50px;
+      font-size: 26px;
+      font-weight: 900;
+      background: linear-gradient(45deg, #ff00aa, #00ffff);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 0 40px #ff00ff;
+    }
+
+    button:hover { transform: scale(1.08); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .result {
+      margin-top: 30px;
+      font-size: 34px;
+      min-height: 130px;
+      font-weight: 900;
+    }
+  </style>
+</head>
+<body>
+
+  <img src="YOUR_LOGO_URL_HERE" alt="SKAIO LOUNGE" class="logo">
+  <h1>🎰 عجلة حظ SKAIO LOUNGE 🎰</h1>
+
+  <div class="wheel-container">
+    <div class="arrow">▼</div>
+    <canvas id="wheel" width="360" height="360"></canvas>
+  </div>
+
+  <button id="spinBtn">دور العجلة!</button>
+  <div class="result" id="result"></div>
+
+  <audio id="spinSound" src="https://assets.mixkit.co/sfx/preview/2754/2754.wav"></audio>
+  <audio id="winSound" src="https://assets.mixkit.co/sfx/preview/2964/2964.wav"></audio>
+
+  <script>
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const spinBtn = document.getElementById('spinBtn');
+    const resultDiv = document.getElementById('result');
+
+    const prizes = [
+      { text: "خصم 10%", color: "#ff00ff" },
+      { text: "خصم 15%", color: "#00ffff" },
+      { text: "ربحت سكاكر", color: "#ffff00" },
+      { text: "ربحت صنف محدد", color: "#ff8800" },
+      { text: "حظ أوفر", color: "#888888" },
+      { text: "خصم 10%", color: "#ff00ff" },
+      { text: "خصم 15%", color: "#00ffff" },
+      { text: "ربحت سكاكر", color: "#ffff00" }
+    ];
+
+    let rotation = 0;
+    let isSpinning = false;
+
+    function drawWheel() {
+      const radius = 165;
+      const angleStep = (2 * Math.PI) / prizes.length;
+
+      ctx.clearRect(0, 0, 360, 360);
+      ctx.save();
+      ctx.translate(180, 180);
+
+      for (let i = 0; i < prizes.length; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, i * angleStep, (i + 1) * angleStep);
+        ctx.fillStyle = prizes[i].color;
+        ctx.fill();
+
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = "#ffffff";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(i * angleStep + angleStep / 2);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 18px Cairo";
+        ctx.fillText(prizes[i].text, radius * 0.68, 8);
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 45, 0, 2 * Math.PI);
+      ctx.fillStyle = "#0a001a";
+      ctx.fill();
+      ctx.strokeStyle = "#ffd700";
+      ctx.lineWidth = 12;
+      ctx.shadowBlur = 30;
+      ctx.shadowColor = "#ffd700";
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function spinWheel() {
+      if (isSpinning) return;
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      resultDiv.innerHTML = "";
+
+      document.getElementById('spinSound').play();
+
+      const totalRotation = 2800 + Math.random() * 2200;
+      rotation += totalRotation;
+
+      canvas.style.transition = "transform 5.4s cubic-bezier(0.23, 1, 0.32, 1)";
+      canvas.style.transform = `rotate(${rotation}deg)`;
+
+      setTimeout(() => {
+        let angle = rotation % 360;
+        if (angle < 0) angle += 360;
+
+        // **الحساب الدقيق المعدل**
+        const segmentSize = 360 / prizes.length;
+        let index = Math.floor((angle + (segmentSize / 2)) % 360 / segmentSize) % prizes.length;
+
+        const winner = prizes[index];
+
+        document.getElementById('winSound').play();
+
+        resultDiv.innerHTML = `
+          <span style="color:${winner.color}; display:block; font-size:38px;">
+            🎉 مبروك! ${winner.text}
+          </span>
+        `;
+
+        isSpinning = false;
+        spinBtn.disabled = false;
+      }, 5600);
+    }
+
+    window.onload = drawWheel;
+    spinBtn.addEventListener('click', spinWheel);
+  </script>
+</body>
+</html>
